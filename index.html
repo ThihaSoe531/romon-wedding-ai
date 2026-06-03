@@ -380,24 +380,37 @@
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
                     ctx.drawImage(img, 0, 0);
                     
-                    // iPad တွင် Page မပြောင်းသွားစေရန် Data URL အစား Blob စနစ်ကို အသုံးပြုမည်
-                    canvas.toBlob((jpegBlob) => {
-                        const finalUrl = URL.createObjectURL(jpegBlob);
-                        const link = document.createElement("a");
-                        link.href = finalUrl;
-                        link.download = "ROMON_Design_" + new Date().getTime() + ".jpg";
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
+                    canvas.toBlob(async (jpegBlob) => {
+                        const fileName = "ROMON_Design_" + new Date().getTime() + ".jpg";
+                        const file = new File([jpegBlob], fileName, { type: "image/jpeg" });
                         
-                        // Memory ပြန်ရှင်းမည်
+                        // iPad (သို့) ဖုန်းများအတွက် Native Share Sheet ခေါ်ပေးမည်
+                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                            try {
+                                await navigator.share({
+                                    files: [file],
+                                    title: 'ROMON Design'
+                                });
+                            } catch (err) {
+                                console.log("Share canceled", err);
+                            }
+                        } else {
+                            // Share မရသော စက်များ (PC များ) အတွက် ရိုးရိုး Download
+                            const finalUrl = URL.createObjectURL(jpegBlob);
+                            const link = document.createElement("a");
+                            link.href = finalUrl;
+                            link.download = fileName;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            setTimeout(() => URL.revokeObjectURL(finalUrl), 1000);
+                        }
                         URL.revokeObjectURL(objectUrl);
-                        setTimeout(() => URL.revokeObjectURL(finalUrl), 1000);
                     }, 'image/jpeg', 0.95);
                 };
                 img.src = objectUrl;
             } catch (err) {
-                alert("Download ဆွဲ၍ မရပါ။ CORS ကန့်သတ်ချက်များ ရှိနေနိုင်ပါသည်။");
+                alert("Download ဆွဲ၍ မရပါ။");
             }
         }
 
